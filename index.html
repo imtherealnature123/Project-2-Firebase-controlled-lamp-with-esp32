@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>ESP32 Relay Control Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>*{box-sizing:border-box}html{color-scheme:dark}body{margin:0;min-height:100vh;background:#111714;color:#e9eee5;font:16px/1.55 system-ui,sans-serif;display:flex;flex-direction:column}header,main,footer{width:min(1140px,90%);margin-inline:auto}header,footer{display:flex;align-items:center;justify-content:space-between;padding:22px 0;border-bottom:1px solid #39443b}header strong{letter-spacing:-.03em;font-size:22px}header small,footer,.tag{font:12px/1.6 monospace;color:#afbdac}.mark{color:#c7f67a}main{flex:1;padding-block:clamp(30px,7vh,92px)}.entry{display:grid;grid-template-columns:1.25fr 1fr;border:1px solid #455040;border-radius:24px;overflow:hidden;background:#202820;box-shadow:0 25px 80px #0004}.art{position:relative;overflow:hidden;min-height:470px;padding:42px;background-color:#263325;background-image:radial-gradient(#69816088 1px,transparent 1px);background-size:18px 18px}.orbit{position:absolute;width:300px;aspect-ratio:1;right:-22px;bottom:-55px;border:1px solid #adcd83;border-radius:50%;box-shadow:0 0 0 22px #263325,0 0 0 23px #839d66,0 0 0 47px #263325,0 0 0 48px #748c5d,0 0 0 74px #263325,0 0 0 75px #627955;background:repeating-conic-gradient(from 10deg,#a9cc7b 0 1deg,transparent 1deg 6deg);animation:turn 100s linear infinite}.orbit:after{content:'⏻';position:absolute;inset:20%;display:grid;place-items:center;background:#263325;border-radius:50%;color:#d4ffa0;font-size:60px;animation:turn 100s linear infinite reverse}@keyframes turn{to{transform:rotate(360deg)}}h1,h2,p{margin:0}h1{position:relative;font-size:clamp(46px,6vw,82px);line-height:.98;letter-spacing:-.065em;font-weight:570;margin-top:16px}.fields{align-self:center;padding:clamp(24px,4vw,60px)}h2{font-size:30px;letter-spacing:-.045em}label{display:block;margin:18px 0 6px;color:#cdd7ca;font-size:14px}input,button{font:inherit;border-radius:9px}input{width:100%;padding:12px;background:#151c16;color:white;border:1px solid #566250}button{padding:12px 20px;border:0;background:#c9f787;color:#182311;font-weight:650;cursor:pointer;transition:transform .2s,filter .2s}button:hover{transform:translateY(-2px);filter:brightness(1.08)}:focus-visible{outline:3px solid #c8f399;outline-offset:3px}#loginBtn{width:100%;margin-top:24px}#dashboard{display:none}.relay-container{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;margin:28px 0}.relay-card{border:1px solid #485543;background:#202920;padding:25px;border-radius:18px}.relay-card p{color:#b7c5b2;margin:12px 0 26px}.relay-card button{width:100%}#logoutBtn{background:#334032;color:white;margin-left:8px}footer{border-top:1px solid #39443b;border-bottom:0}@media(max-width:730px){.entry{grid-template-columns:1fr}.art{min-height:220px;padding:26px}.orbit{width:150px;right:-38px}.fields{padding:28px}}@media(prefers-reduced-motion:reduce){*,*:after{animation:none!important;transition:none!important}}</style>
+</head>
+<body>
+
+  <header><strong><span class="mark">◈</span> Relay Studio</strong><small>ESP32 / CONTROL</small></header><main>
+
+  <!-- Login form -->
+  <div id="loginForm"><div class="entry"><section class="art"><div class="orbit" aria-hidden="true"></div><span class="tag">ESP32</span><h1>Relay<br>control.</h1></section><div class="fields"><h2>Sign in</h2><label for="email">Email address</label>
+    <input type="email" id="email" placeholder="Enter Email" required />
+    <label for="password">Password</label><input type="password" id="password" placeholder="Enter Password" required />
+    <button id="loginBtn">Sign in →</button></div></div>
+  </div>
+
+  <!-- Dashboard -->
+  <div id="dashboard"><span class="tag">DEVICE CONTROLS</span><h1>Relay dashboard</h1>
+    <div class="relay-container">
+      <div class="relay-card">
+        <h2>Relay 1</h2>
+        <p>Status: <span id="status1">Loading...</span></p>
+        <button id="btn1">Toggle</button>
+      </div>
+
+      <div class="relay-card">
+        <h2>Relay 2</h2>
+        <p>Status: <span id="status2">Loading...</span></p>
+        <button id="btn2">Toggle</button>
+      </div>
+
+      <div class="relay-card">
+        <h2>Relay 3</h2>
+        <p>Status: <span id="status3">Loading...</span></p>
+        <button id="btn3">Toggle</button>
+      </div>
+
+      <div class="relay-card">
+        <h2>Relay 4</h2>
+        <p>Status: <span id="status4">Loading...</span></p>
+        <button id="btn4">Toggle</button>
+      </div>
+    </div>
+
+    <button id="allOffBtn">All OFF</button>
+    <button id="logoutBtn">Logout</button>
+  </div>
+
+  </main><footer>
+    Created by Tech StudyCell
+  </footer>
+
+  <!-- Firebase SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-auth-compat.js"></script>
+
+  <script>
+    // Firebase config
+    const firebaseConfig = {
+
+  apiKey: "AIzaSyCyGP95x2DJlUMZ4cFcM2qSBWPnT6txF7M",
+
+  authDomain: "project-2---esp32-with-relay.firebaseapp.com",
+
+  databaseURL: "https://project-2---esp32-with-relay-default-rtdb.asia-southeast1.firebasedatabase.app",
+
+  projectId: "project-2---esp32-with-relay",
+
+  storageBucket: "project-2---esp32-with-relay.firebasestorage.app",
+
+  messagingSenderId: "451737899335",
+
+  appId: "1:451737899335:web:78486077f5cc1d02f43c62",
+
+  measurementId: "G-XP927GZYJ0"
+
+};
+
+
+    firebase.initializeApp(firebaseConfig);
+
+    // Predefined login credentials (can be replaced with your logic)
+    const allowedEmail = "nipuntiwari100207@gmail.com";
+    const allowedPassword = "tinish10";
+
+    const loginForm = document.getElementById("loginForm");
+    const dashboard = document.getElementById("dashboard");
+    const loginBtn = document.getElementById("loginBtn");
+
+    loginBtn.addEventListener("click", () => {
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+
+      if (!email || !password) {
+        alert("Please enter email and password.");
+        return;
+      }
+
+      // Check hardcoded credentials first
+      if(email === allowedEmail){
+        // Sign in with Firebase
+        firebase.auth().signInWithEmailAndPassword(email, password)
+          .then(userCredential => {
+            console.log("Signed in as", userCredential.user.email);
+            loginForm.style.display = "none";
+            dashboard.style.display = "block";
+            startRelayControl();
+          })
+          .catch(error => {
+            alert("Firebase login failed: " + error.message);
+          });
+      } else {
+        alert("Invalid email or password.");
+      }
+    });
+
+    document.getElementById("password").addEventListener("keydown", event => {if(event.key === "Enter") loginBtn.click();});
+    function startRelayControl() {
+      const db = firebase.database();
+
+      const relays = [
+        { id: 1, path: "relay1" },
+        { id: 2, path: "relay2" },
+        { id: 3, path: "relay3" },
+        { id: 4, path: "relay4" },
+      ];
+
+      relays.forEach(relay => {
+        const statusText = document.getElementById(`status${relay.id}`);
+        const toggleButton = document.getElementById(`btn${relay.id}`);
+        const relayRef = db.ref("/" + relay.path);
+
+        relayRef.on("value", (snapshot) => {
+          const state = snapshot.val();
+          statusText.innerText = state ? "ON" : "OFF";
+          toggleButton.textContent = state ? "Turn off" : "Turn on";
+        });
+
+        toggleButton.onclick = () => {
+          relayRef.get().then(snap => {
+            relayRef.set(!snap.val());
+          });
+        };
+      });
+
+      document.getElementById("allOffBtn").onclick = () => {
+        relays.forEach(relay => {
+          db.ref("/" + relay.path).set(false);
+        });
+      };
+    }
+
+    document.getElementById("logoutBtn").onclick = () => {
+      firebase.auth().signOut()
+        .then(() => {
+          dashboard.style.display = "none";
+          loginForm.style.display = "block";
+          document.getElementById("email").value = "";
+          document.getElementById("password").value = "";
+        })
+        .catch(error => {
+          alert("Logout failed: " + error.message);
+        });
+    };
+  </script>
+</body>
+</html>
